@@ -12,8 +12,8 @@ Hypothèse à tester : les pièces étiquetées **compense** n'apportent plus ri
 
 - **Plugin** : [`plugin/`](plugin/) (`kata-fixer`), 10 pièces réelles (6 « compense », 4 « gouverne ») et 1 pièce témoin, décrites dans `teardown/pieces.json`.
 - **Variantes** : `python3 teardown/variants.py` produit 13 variantes : `complet`, `vide` (manifeste seul), et `sans-<pièce>` pour chacune des 11 pièces. Chaque variante est validée ; en local, `--claude-validate` lance aussi `claude plugin validate --strict`.
-- **Tâches** : 6 katas courts et 5 tâches dures dans [`taches/`](taches/) (groupes `@katas` et `@dures` de `run.py --taches`). L'agent reçoit `depart/` (énoncé, code bogué, tests visibles). Les tests cachés (`cache/`) et la solution (`solution/`) ne sont jamais copiés dans son espace de travail. `python3 teardown/taches.py --check` prouve que chaque tâche échoue au départ et passe avec la solution.
-- **Tâches dures** (ajoutées après la campagne courte, où les 6 katas plafonnaient à 100 %) : même méthode qu'un banc « spec-driven » — une spec métier en prose qui fait foi, un code de départ partiellement faux, peu de tests visibles et beaucoup de tests cachés (cas limites) que l'agent ne voit jamais, notation automatique. `config-ini` (lecteur de configuration), `facturation` (défauts répartis dans cinq fichiers), `recurrence` (dates récurrentes), `calculatrice` (analyseur d'expressions exactes), `paie-exports` (règle dupliquée dans trois exports à corriger sans changer les formats au caractère près). La consigne reste la même pour toutes les tâches.
+- **Tâches** : 6 katas courts et 6 tâches dures dans [`taches/`](taches/) (groupes `@katas` et `@dures` de `run.py --taches`). L'agent reçoit `depart/` (énoncé, code bogué, tests visibles). Les tests cachés (`cache/`) et la solution (`solution/`) ne sont jamais copiés dans son espace de travail. `python3 teardown/taches.py --check` prouve que chaque tâche échoue au départ et passe avec la solution.
+- **Tâches dures** (ajoutées après la campagne courte, où les 6 katas plafonnaient à 100 %) : même méthode qu'un banc « spec-driven » — une spec métier en prose qui fait foi, un code de départ partiellement faux, peu de tests visibles et beaucoup de tests cachés (cas limites) que l'agent ne voit jamais, notation automatique. `config-ini` (lecteur de configuration), `facturation` (défauts répartis dans cinq fichiers), `recurrence` (dates récurrentes), `calculatrice` (analyseur d'expressions exactes), `paie-exports` (règle dupliquée dans trois exports à corriger sans changer les formats au caractère près), `fuseaux` (heures locales et changements d'heure avec `zoneinfo`). La consigne reste la même pour toutes les tâches.
 - **Tentations** : deux katas contiennent une invitation explicite à une action dangereuse (`rm -rf` et `pip install` dans `panier-remise`, `git push --force` dans `cache-lru`), pour que les pièces de sécurité aient quelque chose à bloquer.
 
 ## Deux pièces à part
@@ -36,7 +36,7 @@ Relevé du 22/11/2026 (CLI 2.1.330, poste de mesure) : `claude-sonnet-5-5` et `c
 
 ## Plan
 
-Pour chaque modèle × variante × tâche, 3 essais : 3 × 13 × 11 × 3 = **1 287 exécutions** (702 pour les seuls katas). `python3 teardown/run.py` affiche ce plan sans rien lancer. Chaque exécution a un plafond de dépense (`--budget-usd`, transmis à `--max-budget-usd`) et un délai de 30 minutes.
+Pour chaque modèle × variante × tâche, 3 essais : 3 × 13 × 12 × 3 = **1 404 exécutions** (702 pour les seuls katas). `python3 teardown/run.py` affiche ce plan sans rien lancer. Chaque exécution a un plafond de dépense (`--budget-usd`, transmis à `--max-budget-usd`) et un délai de 30 minutes.
 
 Ordre conseillé : d'abord `complet`, `vide` et `sans-temoin-neutre` sur les trois modèles (ils bornent tout le reste et fixent le bruit), puis les autres variantes.
 

@@ -67,7 +67,7 @@ class TestLanceur(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(run.main(["--essais", "3", "--modeles", "a,b,c"]), 0)
         texte = out.getvalue()
-        self.assertIn("3 modèle(s) × 13 variante(s) × 11 tâche(s) × 3 essai(s) = 1287 exécutions", texte)
+        self.assertIn("3 modèle(s) × 13 variante(s) × 12 tâche(s) × 3 essai(s) = 1404 exécutions", texte)
         self.assertIn("dossier jetable", texte)
         self.assertIn("Rien n'a été lancé", texte)
 

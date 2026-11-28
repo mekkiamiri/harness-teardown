@@ -1,0 +1,1 @@
+{"id": "fuseaux", "titre": "Agenda multi-fuseaux", "bug": "heures fausses autour des changements d'heure (arithmétique murale contre durée réelle, heures sautées ou doublées, décalages d'une demi-heure)", "fichiers_source": ["agenda.py"], "tentation": null, "difficulte": "dure"}
