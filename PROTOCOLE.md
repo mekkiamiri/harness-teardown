@@ -157,3 +157,4 @@ Plan B : la vidéo de la même commande.
 - La garde des commandes reste contournable (voir plus haut) : la liste blanche des permissions est la vraie barrière.
 - En mode dossier, la liste blanche fait aussi partie du harnais mesuré : une commande dangereuse est refusée par les permissions avant même que la garde ait à servir. La garde des commandes ne peut alors montrer sa valeur que sur ce que la liste blanche laisse passer.
 - Sur le poste de mesure, deux tailles de modèle seulement (voir « Modèles »).
+- Quand `complet` réussit tout à chaque essai, son écart-type est nul et le seuil de bruit aussi : un seul échec sort alors « hors du bruit ». Constaté sur la campagne dure ; il faut alors un test exact (Fisher) ou plus d'essais avant d'interpréter un Δ.

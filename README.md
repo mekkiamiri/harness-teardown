@@ -31,7 +31,8 @@ Une onzième pièce, **témoin**, n'a aucun effet : son Δ mesure le bruit du ba
 | Lanceur des exécutions (plan, dossier jetable + permissions strictes par défaut, conteneur en option, lecture du flux `stream-json`, refus et blocages comptés, modèle servi vérifié, essais écartés) | [`teardown/run.py`](teardown/run.py) | testé avec une fausse CLI, puis lancé contre de vrais modèles (premiers passages dans [`resultats/banc-local-premier-passage/`](resultats/banc-local-premier-passage/)) |
 | Noteur : tableau « pièce retirée → delta », dispersion entre essais, seuil de bruit validé par le témoin | [`teardown/score.py`](teardown/score.py) | fait, testé sur des données synthétiques |
 | Protocole (3 tailles de modèle) | [`PROTOCOLE.md`](PROTOCOLE.md) | fait |
-| **Mesures sur 3 tailles de modèle** | `resultats/` | **à mesurer** |
+| Campagne courte (6 katas) et campagne dure (6 tâches dures), Sonnet 5.5 et Opus 5.5, 5 à 6 variantes | [`resultats/campagne-courte/`](resultats/campagne-courte/SYNTHESE.md), [`resultats/campagne-dure/`](resultats/campagne-dure/SYNTHESE.md) | fait : réussite au plafond dans les deux cas (213/216 sur les tâches dures), aucun Δ de réussite interprétable |
+| **Mesures sur 3 tailles de modèle** | `resultats/` | **à mesurer** (un 3e modèle n'est pas servi sur le poste) |
 
 Aucun chiffre n'est publié avant d'avoir été mesuré. Les tests du noteur utilisent des données synthétiques, marquées comme telles.
 
