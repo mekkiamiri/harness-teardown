@@ -67,9 +67,17 @@ class TestLanceur(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(run.main(["--essais", "3", "--modeles", "a,b,c"]), 0)
         texte = out.getvalue()
-        self.assertIn("3 modèle(s) × 13 variante(s) × 6 tâche(s) × 3 essai(s) = 702 exécutions", texte)
+        self.assertIn("3 modèle(s) × 13 variante(s) × 11 tâche(s) × 3 essai(s) = 1287 exécutions", texte)
         self.assertIn("dossier jetable", texte)
         self.assertIn("Rien n'a été lancé", texte)
+
+    def test_groupes_de_taches(self):
+        self.assertEqual(len(run.choisir_taches("@katas")), 6)
+        dures = run.choisir_taches("@dures")
+        self.assertTrue(all(t.get("difficulte") == "dure" for t in dures) and 4 <= len(dures) <= 6)
+        self.assertEqual([t["id"] for t in run.choisir_taches("palindrome,@katas")][0], "palindrome")
+        self.assertEqual(len(run.choisir_taches("palindrome,@katas")), 6)
+        self.assertEqual(len(run.choisir_taches("")), 6 + len(dures))
 
     def test_refus_sans_enveloppe(self):
         with mock.patch("subprocess.run") as appel, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):

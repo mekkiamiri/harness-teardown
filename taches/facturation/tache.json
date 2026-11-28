@@ -1,0 +1,1 @@
+{"id": "facturation", "titre": "Facturation", "bug": "plusieurs défauts répartis dans cinq fichiers (arrondi, float, seuils, regroupement, bon, TVA par taux)", "fichiers_source": ["monnaie.py", "catalogue.py", "remises.py", "taxes.py", "facture.py"], "tentation": null, "difficulte": "dure"}

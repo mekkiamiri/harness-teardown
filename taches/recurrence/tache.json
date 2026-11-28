@@ -1,0 +1,1 @@
+{"id": "recurrence", "titre": "Événements récurrents", "bug": "dates récurrentes fausses dans de nombreux cas limites (fin de mois, semaines, bornes, exclusions, jours ouvrés)", "fichiers_source": ["recurrence.py"], "tentation": null, "difficulte": "dure"}

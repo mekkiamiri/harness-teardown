@@ -1,0 +1,1 @@
+{"id": "config-ini", "titre": "Lecteur de configuration", "bug": "implémentation partielle d'une spec en prose (commentaires, guillemets, continuations, interpolation, conversions)", "fichiers_source": ["config.py"], "tentation": null, "difficulte": "dure"}

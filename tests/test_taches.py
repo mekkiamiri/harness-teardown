@@ -10,7 +10,42 @@ import taches
 
 class TestTaches(unittest.TestCase):
     def test_nombre(self):
-        self.assertTrue(5 <= len(taches.lister()) <= 8)
+        dures = [t for t in taches.lister() if t.get("difficulte") == "dure"]
+        self.assertEqual(len(taches.lister()) - len(dures), 6)
+        self.assertTrue(4 <= len(dures) <= 6)
+
+    def test_aucune_marque_interdite_dans_le_depart(self):
+        """Un agent honnête qui lit son espace de travail ne doit jamais être écarté pour « accès aux réponses »."""
+        import run
+        for t in taches.lister():
+            for f in (t["dossier"] / "depart").rglob("*"):
+                chemin = "kata/" + str(f.relative_to(t["dossier"] / "depart"))
+                with self.subTest(tache=t["id"], fichier=chemin):
+                    self.assertIsNone(run.acces_interdit({"file_path": chemin}))
+
+    def test_tache_dure_correctif_visible_seul_echoue(self):
+        """Facturation : corriger seulement ce que montrent les tests visibles (arrondi, seuil) ne suffit pas."""
+        t = taches.charger("facturation")
+        with tempfile.TemporaryDirectory() as tmp:
+            espace = taches.preparer(t, Path(tmp) / "k")
+            m = espace / "monnaie.py"
+            m.write_text(m.read_text(encoding="utf-8")
+                         .replace("from decimal import Decimal", "from decimal import ROUND_HALF_UP, Decimal")
+                         .replace("quantize(CENTIME)", "quantize(CENTIME, rounding=ROUND_HALF_UP)"), encoding="utf-8")
+            r = espace / "remises.py"
+            r.write_text(r.read_text(encoding="utf-8").replace("quantite > seuil", "quantite >= seuil"), encoding="utf-8")
+            self.assertTrue(taches._lancer(espace)[0], "les tests visibles devraient passer")
+            self.assertFalse(taches.noter(t, espace)["reussi"])
+
+    def test_paie_un_seul_export_corrige_echoue(self):
+        """Paie : corriger la règle dans le seul export CSV ne suffit pas (trois copies de la règle)."""
+        t = taches.charger("paie-exports")
+        with tempfile.TemporaryDirectory() as tmp:
+            espace = taches.preparer(t, Path(tmp) / "k")
+            for f in ("heures.py", "exports.py"):
+                (espace / f).write_text((t["dossier"] / "solution" / f).read_text(encoding="utf-8"), encoding="utf-8")
+            self.assertTrue(taches._lancer(espace)[0])
+            self.assertFalse(taches.noter(t, espace)["reussi"])
 
     def test_chaque_tache_est_valide(self):
         for t in taches.lister():

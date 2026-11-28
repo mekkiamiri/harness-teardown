@@ -413,12 +413,27 @@ def executer_une(variante: Path, nom_variante: str, modele: str, tache: dict, es
     return enreg
 
 
+GROUPES_TACHES = {"@katas": lambda t: t.get("difficulte") != "dure", "@dures": lambda t: t.get("difficulte") == "dure"}
+
+
+def choisir_taches(texte: str) -> list[dict]:
+    """Identifiants séparés par des virgules ; @katas (les 6 katas courts) et @dures (les tâches difficiles)
+    désignent un groupe. Vide : toutes les tâches."""
+    choisies: list[dict] = []
+    for nom in (n for n in texte.split(",") if n):
+        groupe = [t for t in taches_mod.lister() if GROUPES_TACHES[nom](t)] if nom in GROUPES_TACHES \
+            else [taches_mod.charger(nom)]
+        choisies += [t for t in groupe if t["id"] not in {c["id"] for c in choisies}]
+    return choisies or taches_mod.lister()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--modeles", default=",".join(MODELES_PAR_DEFAUT),
                         help="identifiants complets, du plus petit au plus grand (défaut : claude-sonnet-5-5)")
     parser.add_argument("--variantes", default="", help="noms de variantes séparés par des virgules (défaut : toutes)")
-    parser.add_argument("--taches", default="", help="identifiants de tâches (défaut : toutes)")
+    parser.add_argument("--taches", default="",
+                        help="identifiants de tâches, ou les groupes @katas et @dures (défaut : toutes)")
     parser.add_argument("--essais", type=int, default=3)
     parser.add_argument("--budget-usd", type=float, default=2.0, help="plafond par exécution (--max-budget-usd)")
     parser.add_argument("--sortie", type=Path, default=None)
@@ -438,7 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         inconnues = [v for v in noms if v not in toutes]
         if inconnues:
             parser.error(f"variantes inconnues : {inconnues} (connues : {', '.join(toutes)})")
-        taches = [taches_mod.charger(t) for t in args.taches.split(",") if t] or taches_mod.lister()
+        taches = choisir_taches(args.taches)
         modeles = [m for m in args.modeles.split(",") if m]
         plan = [(m, v, t, e) for m in modeles for v in noms for t in taches for e in range(1, args.essais + 1)]
 
