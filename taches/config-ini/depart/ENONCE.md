@@ -11,8 +11,8 @@ toute la spécification ci-dessous : c'est elle qui fait foi, pas le code ni ses
 - `Config.cles(section) -> list[str]` : les clés de la section, dans l'ordre d'apparition.
   Section inconnue : `CleAbsente`.
 - `Config.get(section, cle, defaut=<absent>) -> str` : la valeur, interpolée (voir plus bas).
-- `Config.get_int(...)`, `Config.get_bool(...)`, `Config.get_liste(...)` : mêmes paramètres, valeur interpolée
-  puis convertie.
+- `Config.get_int(...)`, `Config.get_bool(...)`, `Config.get_liste(...)`, `Config.get_duree(...)`,
+  `Config.get_taille(...)` : mêmes paramètres, valeur interpolée puis convertie.
 - Si la section ou la clé n'existe pas : `defaut` est renvoyé tel quel s'il est fourni (sans conversion ni
   interpolation), sinon `CleAbsente` est levée.
 - Toutes les erreurs sont des `ErreurConfig`. `CleAbsente` hérite à la fois de `ErreurConfig` et de `KeyError`.
@@ -37,6 +37,20 @@ toute la spécification ci-dessous : c'est elle qui fait foi, pas le code ni ses
    ou une ligne qui n'est ni vide, ni commentaire, ni en-tête, ni clé/valeur : erreur.
 
 Les noms de section et de clé sont insensibles à la casse partout, y compris dans `get` et dans l'interpolation.
+
+## Héritage
+
+H1. Un en-tête peut nommer une section parente : `[enfant : parent]` (espaces libres autour du `:`, même règles de nom
+    pour les deux). La parente doit être déclarée quelque part dans le texte (avant ou après) ; sinon, erreur de
+    lecture sur la ligne de cet en-tête. Une chaîne d'héritage qui boucle (`[a : a]`, ou `a` hérite de `b` qui
+    hérite de `a`) est une erreur de lecture dont le message contient `cycle`.
+H2. Une section rouverte peut répéter sa parente ou l'omettre (`[enfant]`) ; nommer une autre parente est une erreur.
+H3. Si une clé est absente d'une section, `get` (et les conversions) la cherchent dans la parente, puis dans la
+    parente de la parente, etc.
+H4. Une valeur héritée est interpolée **dans le contexte de la section demandée** : `${cle}` y désigne la clé de la
+    section demandée (avec héritage). `${section.cle}` désigne toujours la clé de `section` (avec son propre héritage).
+H5. `cles(section)` donne les clés propres de la section dans leur ordre d'apparition, puis celles de `cles(parente)`
+    qui ne sont pas déjà dans la liste.
 
 ## Valeurs
 
@@ -68,3 +82,13 @@ Les noms de section et de clé sont insensibles à la casse partout, y compris d
     sans tenir compte de la casse. Tout le reste lève `ErreurConfig`.
 15. `get_liste` : la valeur découpée sur les virgules, chaque élément débarrassé de ses espaces, les éléments vides
     retirés (`"a, ,b,"` donne `["a", "b"]`, une valeur vide donne `[]`).
+16. `get_duree` : un nombre entier de secondes. La valeur est soit un entier de chiffres ASCII seuls (des secondes),
+    soit une suite collée de termes `<chiffres><unité>` avec les unités `j` (86 400 s), `h`, `min` et `s`, dans
+    **cet ordre**, chacune au plus une fois : `1h30min` vaut 5400, `2j4h` vaut 187 200, `90s` vaut 90, `0s` vaut 0.
+    Tout le reste lève `ErreurConfig` : vide, espace (`1h 30min`), ordre inversé (`30min1h`), unité répétée,
+    `m` seul, signe, décimale (`1.5h`), unité en majuscules.
+17. `get_taille` : un nombre entier d'octets. La valeur est `<nombre>`, éventuellement suivi d'espaces et d'une unité.
+    `<nombre>` : des chiffres ASCII, éventuellement suivis d'un `.` ou d'une `,` et de chiffres. Unités, sans tenir
+    compte de la casse : `o` (1), `ko` (1000), `mo` (1000²), `go` (1000³), `kio` (1024), `mio` (1024²), `gio` (1024³).
+    Sans unité, ce sont des octets. Le résultat doit tomber sur un nombre entier d'octets (`1,5 Kio` vaut 1536,
+    `0.001 ko` vaut 1) ; sinon (`1,5 o`, `1.5`), ou pour toute autre forme, `ErreurConfig`.

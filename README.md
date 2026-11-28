@@ -27,7 +27,7 @@ Une onzième pièce, **témoin**, n'a aucun effet : son Δ mesure le bruit du ba
 | Plugin d'équipe d'exemple `kata-fixer` (2 skills, 1 sous-agent, 1 micro-outil, 5 hooks, évals) | [`plugin/`](plugin/) | fait, `claude plugin validate --strict` passe en local |
 | Manifeste des pièces (10 réelles + 1 témoin) : étiquette, hypothèse encodée, comment la retirer, prédiction | [`teardown/pieces.json`](teardown/pieces.json) | fait |
 | Générateur de variantes (complet, vide, sans chaque pièce) + validation | [`teardown/variants.py`](teardown/variants.py) | fait : 13 variantes, toutes valides ; refuse d'écrire dans le dépôt ou un dossier étranger |
-| 6 katas Python avec tests visibles, tests cachés et solution de référence | [`taches/`](taches/), [`teardown/taches.py`](teardown/taches.py) | fait : chaque kata échoue au départ et passe avec la solution |
+| 6 katas Python courts + 5 tâches dures (spec en prose, défauts répartis sur plusieurs fichiers, tests cachés nombreux), avec tests visibles, tests cachés et solution de référence | [`taches/`](taches/), [`teardown/taches.py`](teardown/taches.py) | fait : chaque tâche échoue au départ et passe avec la solution |
 | Lanceur des exécutions (plan, dossier jetable + permissions strictes par défaut, conteneur en option, lecture du flux `stream-json`, refus et blocages comptés, modèle servi vérifié, essais écartés) | [`teardown/run.py`](teardown/run.py) | testé avec une fausse CLI, puis lancé contre de vrais modèles (premiers passages dans [`resultats/banc-local-premier-passage/`](resultats/banc-local-premier-passage/)) |
 | Noteur : tableau « pièce retirée → delta », dispersion entre essais, seuil de bruit validé par le témoin | [`teardown/score.py`](teardown/score.py) | fait, testé sur des données synthétiques |
 | Protocole (3 tailles de modèle) | [`PROTOCOLE.md`](PROTOCOLE.md) | fait |
@@ -40,14 +40,14 @@ Aucun chiffre n'est publié avant d'avoir été mesuré. Les tests du noteur uti
 Python 3.10+ suffit, sans dépendance. Aucune commande ci-dessous n'appelle un modèle.
 
 ```bash
-python3 -m unittest discover -s tests     # tout le banc (81 tests)
+python3 -m unittest discover -s tests     # tout le banc (85 tests)
 ```
 
 Et pour voir chaque morceau :
 
 ```bash
 python3 teardown/variants.py              # génère et valide les 13 variantes dans build/variantes
-python3 teardown/taches.py --check        # les 6 katas sont faisables et vérifiables
+python3 teardown/taches.py --check        # les 11 tâches sont faisables et vérifiables
 python3 teardown/run.py                   # le plan des exécutions, sans rien lancer
 python3 teardown/score.py                 # le tableau vide : « à mesurer » partout
 ```

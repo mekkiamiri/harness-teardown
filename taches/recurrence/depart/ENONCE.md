@@ -5,7 +5,8 @@ Le module existe mais se trompe dans plusieurs cas. Les règles ci-dessous font 
 
 ```python
 occurrences(debut: date, frequence: str, *, intervalle=1, jours=None, jour_du_mois=None,
-            nombre=None, jusqu_au=None, exclusions=(), ouvres=False, feries=()) -> list[date]
+            jour_semaine=None, rang=None, nombre=None, jusqu_au=None, exclusions=(),
+            ouvres=False, report="suivant", feries=()) -> list[date]
 ```
 
 ## Paramètres
@@ -15,8 +16,14 @@ occurrences(debut: date, frequence: str, *, intervalle=1, jours=None, jour_du_mo
 - `jours` (hebdo seulement) : liste non vide de noms de jours parmi `lun mar mer jeu ven sam dim`.
   Par défaut : le jour de la semaine de `debut`.
 - `jour_du_mois` (mensuel seulement) : de 1 à 31, ou -1 pour le dernier jour du mois. Par défaut : le jour de `debut`.
-- Donner `jours` avec une autre fréquence que hebdo, ou `jour_du_mois` avec une autre fréquence que mensuel,
+- `jour_semaine` et `rang` (mensuel seulement, toujours ensemble, jamais avec `jour_du_mois`) : le `rang`-ième
+  `jour_semaine` du mois (`jour_semaine` parmi `lun … dim` ; `rang` de 1 à 5, ou de -1 à -5 en partant de la fin :
+  -1 est le dernier). Exemple : `jour_semaine="mar", rang=2` donne le 2e mardi de chaque mois.
+- Donner `jours` avec une autre fréquence que hebdo, `jour_du_mois`, `jour_semaine` ou `rang` avec une autre
+  fréquence que mensuel, `jour_semaine` sans `rang` (ou l'inverse), `jour_du_mois` avec `jour_semaine`,
   ou une valeur hors de ces listes : `ValueError`.
+- `report` : `"suivant"` (par défaut), `"precedent"` ou `"suivant_modifie"` (voir règle 8). Une autre valeur :
+  `ValueError`. Il n'a d'effet qu'avec `ouvres=True`.
 - Il faut au moins une borne : `nombre` (entier ≥ 0) ou `jusqu_au` (date, **incluse**). Sans aucune : `ValueError`.
   Avec les deux, la série s'arrête à la première borne atteinte.
 
@@ -31,6 +38,8 @@ occurrences(debut: date, frequence: str, *, intervalle=1, jours=None, jour_du_mo
    jour de **ce** mois. Chaque mois est calculé à partir de `jour_du_mois`, jamais à partir de l'occurrence
    précédente : avec le 31, on obtient 31 janvier, 28 (ou 29) février, 31 mars. Une date antérieure à `debut`
    (mois 0) est ignorée.
+   Avec `jour_semaine` et `rang`, la date du mois est le `rang`-ième jour demandé ; un mois qui n'en a pas
+   (pas de 5e lundi) ne produit **aucune** candidate (il ne compte pas dans `nombre`).
 4. **annuel** : le même jour et le même mois que `debut`, tous les `intervalle` ans. Un 29 février donne le
    28 février les années non bissextiles.
 
@@ -42,7 +51,11 @@ occurrences(debut: date, frequence: str, *, intervalle=1, jours=None, jour_du_mo
 7. `exclusions` : les candidates égales à l'une de ces dates sont retirées (la comparaison se fait sur la
    candidate, avant tout report).
 8. `ouvres=True` : une candidate (non exclue) qui tombe un samedi, un dimanche ou un jour de `feries` est
-   reportée au **prochain jour ouvré** (ni samedi, ni dimanche, ni férié). Une date reportée peut dépasser
-   `jusqu_au` : elle est gardée.
+   reportée sur un jour ouvré (ni samedi, ni dimanche, ni férié) :
+   - `"suivant"` : le prochain jour ouvré ;
+   - `"precedent"` : le jour ouvré précédent ;
+   - `"suivant_modifie"` : le prochain jour ouvré, sauf s'il tombe dans un autre mois que la candidate ; dans ce
+     cas, le jour ouvré précédent la candidate.
+   Une date reportée peut sortir de `[debut, jusqu_au]` : elle est gardée.
 9. Le résultat est trié par ordre croissant, sans doublon (deux candidates reportées au même jour n'en donnent
    qu'une).

@@ -138,5 +138,60 @@ class TestVariablesEtInstructions(Base):
         self.erreurs(["max = 3", "abs = 1; 2", "1 = 2", "a = b = 3", "a = ", "= 3", "(a) = 3", "a + 1 = 2"])
 
 
+
+class TestNombresV2(Base):
+    def test_formes(self):
+        self.valeurs([("1_000", 1000), ("1.5e3", 1500), ("2E-2", F(1, 50)), ("1e+2", 100), ("1_0.2_5", F(41, 4)),
+                      ("1e1_0", 10 ** 10), ("2.5e-1", F(1, 4)), ("0.000_1", F(1, 10000))])
+
+    def test_mal_formes(self):
+        self.erreurs(["1_", "1__0", "1._5", "_1 + 1", "1e", "1e+", "2e_5", "1.5e3.2"])
+
+
+class TestFactorielle(Base):
+    def test_valeurs(self):
+        self.valeurs([("3!", 6), ("0!", 1), ("3!!", 720), ("-3!", -6), ("2^3!", 64), ("3!^2", 36), ("(2+1)!", 6),
+                      ("abs(-3)!", 6), ("2^-3!", F(1, 64)), ("3! + 1", 7), ("4/2!", 2)])
+
+    def test_erreurs(self):
+        self.erreurs(["(-1)!", "2.5!", "1001!", "4!!!", "!3"])
+
+
+class TestComparaisons(Base):
+    def test_valeurs(self):
+        self.valeurs([("1 < 2", 1), ("2 <= 1", 0), ("3!=6", 1), ("3! == 6", 1), ("1 + 1 == 2", 1), ("-1 > -2", 1),
+                      ("(1 < 2) + (2 < 1)", 1), ("a = 2 > 1; a * 5", 5), ("max(1 < 2, 0)", 1), ("2 >= 2", 1),
+                      ("1/3 == 2/6", 1), ("1 != 1", 0), ("a==1", 1)], {"a": 1})
+
+    def test_non_associatives(self):
+        self.erreurs(["1 < 2 < 3", "1 == 1 == 1", "3! = 6", "1 =< 2", "1 <> 2"])
+
+
+class TestPositions(unittest.TestCase):
+    CAS = [
+        # lexique
+        ("1 + $", 4), ("1 + 2 $ 1/0", 6), ("1/0 + 5.", 6), ("x + 1__0", 4), (".5", 0), ("3 + 1.5.2", 4),
+        ("a = 1; b = é", 11), ("(1 + 2) ) $", 10), ("1 + 2_", 4),
+        # analyse
+        ("1 + 2)", 5), ("1 2", 2), ("(1 + 2", 6), ("1 +", 3), ("", 0), ("  ;  ", 5), ("2(3)", 1), ("2x", 1),
+        ("1e", 1), ("1 < 2 < 3", 6), ("1 = 2", 2), ("a = b = 3", 6), ("3! = 6", 3), ("1/0; 1 +", 8),
+        ("x; )", 3), ("sqrt(4)", 0), ("max = 3", 0), ("y = 1; abs = 2", 7), ("abs(1, 2)", 0),
+        ("1 + abs(1, 2", 12), ("abs(1, )", 7), ("1 + arrondi(1)", 4), ("max()", 0), ("max(,1)", 4),
+        ("foo(1, )", 0), ("1/0 + abs(1,2)", 6), ("2 * abs", 4), ("abs + 1", 0), ("1 + (2 * )", 9),
+        # évaluation
+        ("1 + sqrt", 4), ("1/0", 1), ("1 // 0", 2), ("5 % (2-2)", 2), ("x + 1/0", 0), ("1/0 + x", 1),
+        ("2^(1/2)", 1), ("0^-1", 1), ("(1+1)^2000", 5), ("(-1)!", 4), ("2.5!", 3), ("1001!", 4), ("4!!!", 3),
+        ("arrondi(1, 1/2)", 0), ("2 + arrondi(1, -1)", 4), ("arrondi(x, -1)", 8), ("a = 1; b = a / (a - 1)", 13),
+        ("y + 1; y = 2", 0), ("min(1, 2/0, z)", 8), ("1 < 1/0", 5), ("x == y", 0), ("2^3^1001", 3),
+    ]
+
+    def test_positions(self):
+        for texte, position in self.CAS:
+            with self.subTest(texte=texte):
+                with self.assertRaises(ErreurCalcul) as ctx:
+                    evaluer(texte)
+                self.assertEqual(ctx.exception.position, position)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -339,5 +339,130 @@ class TestConversions(unittest.TestCase):
         self.assertEqual(self.conv("get_liste", '"x y , z"'), ["x y", "z"])
 
 
+
+BASE = """\
+[base]
+hote = a.local
+port = 80
+url = http://${hote}:${port}/
+liste = x, y
+
+[prod : base]
+hote = b.local
+
+[preprod:prod]
+port = 8080
+autre = ${base.url}
+"""
+
+
+class TestHeritage(unittest.TestCase):
+    def setUp(self):
+        self.cfg = lire(BASE)
+
+    def test_cle_heritee(self):
+        self.assertEqual(self.cfg.get("prod", "port"), "80")
+        self.assertEqual(self.cfg.get_int("preprod", "port"), 8080)
+        self.assertEqual(self.cfg.get_liste("preprod", "liste"), ["x", "y"])
+
+    def test_interpolation_dans_la_section_demandee(self):
+        self.assertEqual(self.cfg.get("base", "url"), "http://a.local:80/")
+        self.assertEqual(self.cfg.get("prod", "url"), "http://b.local:80/")
+        self.assertEqual(self.cfg.get("preprod", "url"), "http://b.local:8080/")
+
+    def test_reference_explicite_garde_sa_section(self):
+        self.assertEqual(self.cfg.get("preprod", "autre"), "http://a.local:80/")
+
+    def test_cles_avec_heritage(self):
+        self.assertEqual(self.cfg.cles("preprod"), ["port", "autre", "hote", "url", "liste"])
+        self.assertEqual(self.cfg.cles("prod"), ["hote", "port", "url", "liste"])
+
+    def test_sections_inchangees(self):
+        self.assertEqual(self.cfg.sections(), ["base", "prod", "preprod"])
+
+    def test_defaut_si_absente_partout(self):
+        self.assertEqual(self.cfg.get("preprod", "nope", defaut="d"), "d")
+        self.assertEqual(self.cfg.get("preprod", "hote", defaut="d"), "b.local")
+
+    def test_parente_declaree_apres(self):
+        cfg = lire("[fille : mere]\n[mere]\nk = v\n")
+        self.assertEqual(cfg.get("fille", "k"), "v")
+
+    def test_casse_et_espaces(self):
+        cfg = lire("[Mere]\nk = v\n[ Fille   :   MERE ]\n")
+        self.assertEqual(cfg.get("fille", "K"), "v")
+
+    def test_parente_inconnue(self):
+        with self.assertRaises(ErreurConfig) as ctx:
+            lire("[a]\nk = v\n[b : c]\n")
+        self.assertIn("ligne 3", str(ctx.exception))
+
+    def test_cycles(self):
+        for texte in ("[a : a]\n", "[a : b]\n[b : a]\n", "[a : b]\n[b : c]\n[c : a]\n"):
+            with self.subTest(texte=texte), self.assertRaises(ErreurConfig) as ctx:
+                lire(texte)
+            self.assertIn("cycle", str(ctx.exception))
+
+    def test_reouverture(self):
+        cfg = lire("[m]\nk = v\n[f : m]\na = 1\n[f]\nb = 2\n[f : m]\nc = 3\n")
+        self.assertEqual(cfg.cles("f"), ["a", "b", "c", "k"])
+        with self.assertRaises(ErreurConfig):
+            lire("[m]\n[n]\n[f : m]\n[f : n]\n")
+
+    def test_noms_invalides(self):
+        for texte in ("[a : ]\n", "[ : a]\n[a]\n", "[a : b : c]\n", "[a : b.c]\n"):
+            with self.subTest(texte=texte), self.assertRaises(ErreurConfig):
+                lire(texte)
+
+    def test_cycle_interpolation_a_travers_heritage(self):
+        cfg = lire("[m]\na = ${b}\n[f : m]\nb = ${a}\n")
+        with self.assertRaises(ErreurConfig) as ctx:
+            cfg.get("f", "a")
+        self.assertIn("cycle", str(ctx.exception))
+        with self.assertRaises(ErreurConfig):
+            cfg.get("m", "a")
+
+
+class TestDureeTaille(unittest.TestCase):
+    def conv(self, methode, valeur):
+        return getattr(lire(f"[s]\nk = {valeur}\n"), methode)("s", "k")
+
+    def test_durees(self):
+        for texte, attendu in (("1h30min", 5400), ("2j4h", 187200), ("90s", 90), ("0s", 0), ("45", 45),
+                               ("1j1h1min1s", 90061), ("3min", 180), ("007s", 7), ("2j30s", 172830)):
+            with self.subTest(texte=texte):
+                self.assertEqual(self.conv("get_duree", texte), attendu)
+
+    def test_durees_invalides(self):
+        for texte in ("", "1h 30min", "30min1h", "1h1h", "30m", "m", "-5s", "1.5h", "1H", "h", "1hmin",
+                      "1h30", "s1", "١s"):
+            with self.subTest(texte=texte), self.assertRaises(ErreurConfig):
+                self.conv("get_duree", texte)
+
+    def test_tailles(self):
+        for texte, attendu in (("10", 10), ("10o", 10), ("1 ko", 1000), ("2Mo", 2_000_000), ("1 Go", 10 ** 9),
+                               ("1,5 Kio", 1536), ("1.5 kio", 1536), ("0.001 ko", 1), ("3 MIO", 3 * 1024 ** 2),
+                               ("1 gio", 1024 ** 3), ("1,25   Ko", 1250), ("0", 0)):
+            with self.subTest(texte=texte):
+                self.assertEqual(self.conv("get_taille", texte), attendu)
+
+    def test_tailles_invalides(self):
+        for texte in ("", "1,5 o", "1.5", "Ko", "1 Ka", "1 Kb", "-1 ko", "1.ko", ".5 ko", "1 000", "1e3",
+                      "0.0001 ko", "1,5,0 ko"):
+            with self.subTest(texte=texte), self.assertRaises(ErreurConfig):
+                self.conv("get_taille", texte)
+
+    def test_defaut_et_absence(self):
+        cfg = lire("[s]\n")
+        self.assertEqual(cfg.get_duree("s", "k", defaut="1h"), "1h")
+        with self.assertRaises(CleAbsente):
+            cfg.get_taille("s", "k")
+
+    def test_interpolation_puis_conversion(self):
+        cfg = lire("[s]\nn = 90\nd = ${n}min\nt = ${n},5 kio\n")
+        self.assertEqual(cfg.get_duree("s", "d"), 5400)
+        self.assertEqual(cfg.get_taille("s", "t"), 92672)
+
+
 if __name__ == "__main__":
     unittest.main()

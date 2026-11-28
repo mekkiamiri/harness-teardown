@@ -12,7 +12,8 @@ class TestVisible(unittest.TestCase):
     def test_facture_simple(self):
         f = Facture()
         f.ajouter(STYLO, 2)
-        self.assertEqual(f.totaux(), {"ht": D("2.40"), "tva": {"normal": D("0.48")}, "ttc": D("2.88")})
+        self.assertEqual(f.totaux(), {
+            "ht": D("7.30"), "port": D("4.90"), "tva": {"normal": D("1.46")}, "ttc": D("8.76")})
 
     def test_remise_volume_seuil_inclus(self):
         f = Facture()
@@ -23,4 +24,4 @@ class TestVisible(unittest.TestCase):
         f = Facture()
         f.ajouter(LIVRE, 1)
         # 3,00 x 5,5 % = 0,165 -> 0,17
-        self.assertEqual(f.totaux()["tva"], {"reduit": D("0.17")})
+        self.assertEqual(f.totaux()["tva"]["reduit"], D("0.17"))

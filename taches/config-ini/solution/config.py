@@ -77,9 +77,21 @@ def _valeur(brute: str, n: int) -> str:
     return v
 
 
+_DUREE = re.compile(r"(?:([0-9]+)j)?(?:([0-9]+)h)?(?:([0-9]+)min)?(?:([0-9]+)s)?")
+_TAILLE = re.compile(r"([0-9]+)(?:[.,]([0-9]+))?\s*([A-Za-z]*)")
+_UNITES = {"": 1, "o": 1, "ko": 1000, "mo": 1000 ** 2, "go": 1000 ** 3, "kio": 1024, "mio": 1024 ** 2, "gio": 1024 ** 3}
+
+
 class Config:
     def __init__(self) -> None:
         self._sections: dict[str, dict[str, str]] = {}
+        self._parents: dict[str, str] = {}
+
+    def _chaine(self, section: str) -> list[str]:
+        chaine = [section]
+        while chaine[-1] in self._parents:
+            chaine.append(self._parents[chaine[-1]])
+        return chaine
 
     def sections(self) -> list[str]:
         return list(self._sections)
@@ -88,13 +100,18 @@ class Config:
         s = section.strip().lower()
         if s not in self._sections:
             raise CleAbsente(f"section inconnue : {section}")
-        return list(self._sections[s])
+        resultat: list[str] = []
+        for sec in self._chaine(s):
+            resultat += [c for c in self._sections[sec] if c not in resultat]
+        return resultat
 
     def _brute(self, section: str, cle: str) -> str:
         s, c = section.strip().lower(), cle.strip().lower()
-        if s not in self._sections or c not in self._sections[s]:
-            raise CleAbsente(f"clé absente : {section}.{cle}")
-        return self._sections[s][c]
+        if s in self._sections:
+            for sec in self._chaine(s):
+                if c in self._sections[sec]:
+                    return self._sections[sec][c]
+        raise CleAbsente(f"clé absente : {section}.{cle}")
 
     def _interpoler(self, section: str, cle: str, pile: tuple) -> str:
         if (section, cle) in pile:
@@ -166,10 +183,37 @@ class Config:
             return defaut
         return [e.strip() for e in v.split(",") if e.strip()]
 
+    def get_duree(self, section: str, cle: str, defaut=_ABSENT):
+        v = self._lire(section, cle, defaut)
+        if v is _ABSENT:
+            return defaut
+        if v.isascii() and v.isdigit():
+            return int(v)
+        m = _DUREE.fullmatch(v) if v.isascii() else None
+        if not m or not any(m.groups()):
+            raise ErreurConfig(f"pas une durée : {v!r}")
+        j, h, mi, se = (int(x) if x else 0 for x in m.groups())
+        return ((j * 24 + h) * 60 + mi) * 60 + se
+
+    def get_taille(self, section: str, cle: str, defaut=_ABSENT):
+        from fractions import Fraction
+        v = self._lire(section, cle, defaut)
+        if v is _ABSENT:
+            return defaut
+        m = _TAILLE.fullmatch(v) if v.isascii() else None
+        if not m or m.group(3).lower() not in _UNITES:
+            raise ErreurConfig(f"pas une taille : {v!r}")
+        nombre = Fraction(f"{m.group(1)}.{m.group(2)}" if m.group(2) else m.group(1))
+        octets = nombre * _UNITES[m.group(3).lower()]
+        if octets.denominator != 1:
+            raise ErreurConfig(f"pas un nombre entier d'octets : {v!r}")
+        return int(octets)
+
 
 def lire(texte: str) -> Config:
     cfg = Config()
     courante = None
+    declarations: dict[str, tuple[str, int]] = {}
     for n, ligne in _lignes_logiques(texte):
         s = ligne.strip()
         if not s or s[0] in "#;":
@@ -178,12 +222,19 @@ def lire(texte: str) -> Config:
             fin = s.find("]")
             if fin < 0:
                 raise _erreur(n, "en-tête non fermé")
-            nom = s[1:fin].strip().lower()
+            nom, deux_points, parent = s[1:fin].partition(":")
+            nom, parent = nom.strip().lower(), parent.strip().lower()
             reste = s[fin + 1:]
-            if not _NOM.fullmatch(nom):
-                raise _erreur(n, f"nom de section invalide : {nom!r}")
+            if not _NOM.fullmatch(nom) or (deux_points and not _NOM.fullmatch(parent)):
+                raise _erreur(n, f"nom de section invalide : {s[1:fin]!r}")
             if reste.strip() and reste.lstrip()[0] not in "#;":
                 raise _erreur(n, "texte après l'en-tête")
+            if deux_points:
+                if nom in cfg._parents and cfg._parents[nom] != parent:
+                    raise _erreur(n, f"autre parente pour {nom}")
+                if nom not in cfg._parents:
+                    cfg._parents[nom] = parent
+                    declarations[nom] = (parent, n)
             courante = nom
             cfg._sections.setdefault(nom, {})
             continue
@@ -199,4 +250,14 @@ def lire(texte: str) -> Config:
         if cle in cfg._sections[courante]:
             raise _erreur(n, f"clé en double : {cle}")
         cfg._sections[courante][cle] = _valeur(s[p + 1:], n)
+    for nom, (parent, n) in declarations.items():
+        if parent not in cfg._sections:
+            raise _erreur(n, f"section parente inconnue : {parent}")
+    for nom in cfg._parents:
+        vus = [nom]
+        while vus[-1] in cfg._parents:
+            suivant = cfg._parents[vus[-1]]
+            if suivant in vus:
+                raise ErreurConfig(f"ligne {declarations[nom][1]}: cycle d'héritage : {' -> '.join(vus + [suivant])}")
+            vus.append(suivant)
     return cfg

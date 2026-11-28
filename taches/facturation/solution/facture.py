@@ -7,6 +7,10 @@ from remises import remise_appliquee
 from taxes import ventiler
 
 
+PORT = Decimal("4.90")
+FRANCO = Decimal("50.00")
+
+
 class Facture:
     def __init__(self):
         self._lignes = []   # [produit, quantite, remise_saisie]
@@ -31,9 +35,15 @@ class Facture:
         self._bons += montant
 
     def _nets(self):
+        """(produit, quantité, remise appliquée, net HT avant bon) pour chaque ligne."""
+        familles: dict[str, int] = {}
+        for produit, quantite, _ in self._lignes:
+            if produit.famille is not None:
+                familles[produit.famille] = familles.get(produit.famille, 0) + quantite
         nets = []
         for produit, quantite, saisie in self._lignes:
-            taux = remise_appliquee(quantite, saisie)
+            volume = familles[produit.famille] if produit.famille is not None else quantite
+            taux = remise_appliquee(volume, saisie)
             nets.append((produit, quantite, taux,
                          arrondir(produit.prix_ht * quantite * (1 - taux / Decimal(100)))))
         return nets
@@ -55,5 +65,10 @@ class Facture:
         lignes = self.lignes()
         produits = {p.ref: p for p, _, _ in self._lignes}
         ht = sum((l[3] for l in lignes), ZERO)
-        tva = ventiler([(produits[ref].taux, net) for ref, _, _, net in lignes])
-        return {"ht": arrondir(ht), "tva": tva, "ttc": arrondir(ht + sum(tva.values(), ZERO))}
+        port = PORT if lignes and ht < FRANCO else ZERO
+        bases = [(produits[ref].taux, net) for ref, _, _, net in lignes]
+        if port:
+            bases.append(("normal", port))
+        tva = ventiler(bases)
+        ht += port
+        return {"ht": arrondir(ht), "port": port, "tva": tva, "ttc": arrondir(ht + sum(tva.values(), ZERO))}

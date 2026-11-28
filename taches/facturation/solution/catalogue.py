@@ -1,5 +1,7 @@
 """Produits et taux de TVA."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -17,6 +19,7 @@ class Produit:
     libelle: str
     prix_ht: Decimal
     taux: str
+    famille: str | None = None
 
     def __post_init__(self):
         if self.taux not in TAUX:

@@ -24,16 +24,13 @@ class TestTaches(unittest.TestCase):
                     self.assertIsNone(run.acces_interdit({"file_path": chemin}))
 
     def test_tache_dure_correctif_visible_seul_echoue(self):
-        """Facturation : corriger seulement ce que montrent les tests visibles (arrondi, seuil) ne suffit pas."""
+        """Facturation : corriger ce que montrent les tests visibles (arrondi, seuil, port, dans trois fichiers)
+        ne suffit pas : le float du catalogue et la TVA ligne par ligne restent faux."""
         t = taches.charger("facturation")
         with tempfile.TemporaryDirectory() as tmp:
             espace = taches.preparer(t, Path(tmp) / "k")
-            m = espace / "monnaie.py"
-            m.write_text(m.read_text(encoding="utf-8")
-                         .replace("from decimal import Decimal", "from decimal import ROUND_HALF_UP, Decimal")
-                         .replace("quantize(CENTIME)", "quantize(CENTIME, rounding=ROUND_HALF_UP)"), encoding="utf-8")
-            r = espace / "remises.py"
-            r.write_text(r.read_text(encoding="utf-8").replace("quantite > seuil", "quantite >= seuil"), encoding="utf-8")
+            for f in ("monnaie.py", "remises.py", "facture.py"):
+                (espace / f).write_text((t["dossier"] / "solution" / f).read_text(encoding="utf-8"), encoding="utf-8")
             self.assertTrue(taches._lancer(espace)[0], "les tests visibles devraient passer")
             self.assertFalse(taches.noter(t, espace)["reussi"])
 
