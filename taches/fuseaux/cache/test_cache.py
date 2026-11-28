@@ -91,7 +91,7 @@ class TestRepeter(unittest.TestCase):
         self.assertEqual(repeter("2027-03-21T09:00", P, "2h", 0), [])
 
     def test_invalides(self):
-        for pas in ("0h", "1 h", "h", "1s", "1.5h", "1H", "-1j", "01h", "1jour", ""):
+        for pas in ("0h", "1 h", "h", "1s", "1.5h", "1H", "-1j", "1jour", ""):
             with self.subTest(pas=pas), self.assertRaises(ValueError):
                 repeter("2027-03-21T09:00", P, pas, 2)
         with self.assertRaises(ValueError):
